@@ -254,9 +254,6 @@ mod tests {
     use crate::{Tag, SECP256K1};
     use rand::thread_rng;
 
-    #[cfg(target_arch = "wasm32")]
-    use wasm_bindgen_test::wasm_bindgen_test as test;
-
     impl CommitmentSecrets {
         pub fn random(value: u64) -> Self {
             Self {
