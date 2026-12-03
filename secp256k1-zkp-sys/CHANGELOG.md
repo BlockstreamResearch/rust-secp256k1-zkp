@@ -1,3 +1,7 @@
+# 0.10.2 - 2026-12-03
+
+- Fix `no_std` builds: only enable `secp256k1-sys/std` when the `std` feature is enabled
+
 # 0.10.1 - 2024-10-24
 
 - Fix compilation on target wasm32-unknown-unknown
