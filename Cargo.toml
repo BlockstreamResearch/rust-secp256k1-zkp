@@ -1,6 +1,6 @@
 [package]
 name = "secp256k1-zkp"
-version = "0.11.2"
+version = "0.11.3"
 authors = [ "Dawid Ciężarkiewicz <dpc@ucore.info>",
             "Andrew Poelstra <apoelstra@wpsoftware.net>",
             "Lucas Soriano <lucas@comit.network>",
@@ -33,19 +33,12 @@ rand = ["actual-rand", "secp256k1/rand"]
 [dependencies]
 actual-serde = { package = "serde", version = "1.0", default-features = false, optional = true }
 actual-rand = { package = "rand", version = "0.8", default-features = false, optional = true }
-secp256k1 = "0.29.0"
-secp256k1-zkp-sys = { version = "0.10.0", default-features = false, path = "./secp256k1-zkp-sys" }
+secp256k1 = { version = "0.29.0", default-features = false }
+secp256k1-zkp-sys = { version = "0.10.2", default-features = false, path = "./secp256k1-zkp-sys" }
 internals = { package = "bitcoin-private", version = "0.1.0" }
 
 [dev-dependencies]
 serde_test = "1.0"
-
-[target.wasm32-unknown-unknown.dev-dependencies]
-wasm-bindgen-test = "0.3"
-getrandom = { version = "0.2", features = ["js"] }
-
-[lib]
-crate-type = ["cdylib", "rlib"]
 
 [lints.rust]
 unexpected_cfgs = { level = "deny", check-cfg = [ "cfg(rust_secp_fuzz)" ] }

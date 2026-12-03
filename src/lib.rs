@@ -52,9 +52,6 @@ pub extern crate actual_serde as serde;
 extern crate core;
 #[cfg(all(test, feature = "serde"))]
 extern crate serde_test;
-#[cfg(all(test, target_arch = "wasm32"))]
-#[macro_use]
-extern crate wasm_bindgen_test;
 
 use core::{fmt, str};
 

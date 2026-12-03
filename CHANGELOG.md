@@ -1,3 +1,7 @@
+# 0.11.3 - 2026-12-03
+
+- Fix `no_std` builds: only enable `secp256k1/std` when the `std` feature is enabled, and stop building a `cdylib`
+
 # 0.11.2 - 2026-10-02
 
 - Fix out-of-bounds read in `PedersenCommitment::from_slice` and `Generator::from_slice` on short input (backport of #101)
