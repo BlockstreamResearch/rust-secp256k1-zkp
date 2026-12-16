@@ -154,6 +154,7 @@ pub use secp256k1::constants;
 pub use secp256k1::ecdh;
 pub use secp256k1::ecdsa;
 pub use secp256k1::ellswift;
+pub use secp256k1::musig;
 pub use secp256k1::scalar;
 pub use secp256k1::schnorr;
 mod zkp;
@@ -183,7 +184,7 @@ pub use crate::context::{
 use crate::ffi::types::AlignedType;
 use crate::ffi::CPtr;
 pub use secp256k1::{
-    InvalidParityValue, Keypair, Parity, PublicKey, Scalar, SecretKey, XOnlyPublicKey,
+    sort_pubkeys, InvalidParityValue, Keypair, Parity, PublicKey, Scalar, SecretKey, XOnlyPublicKey,
 };
 
 use ffi_convert::ConvertFromUpstream;
