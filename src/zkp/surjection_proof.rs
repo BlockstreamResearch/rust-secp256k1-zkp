@@ -122,13 +122,7 @@ impl SurjectionProof {
     ///
     /// The format of this serialization is stable and platform-independent.
     pub fn serialize(&self) -> Vec<u8> {
-        let mut size = unsafe {
-            ffi::secp256k1_surjectionproof_serialized_size(
-                ffi::secp256k1_context_static,
-                &self.inner,
-            )
-        };
-
+        let mut size = self.len();
         let mut bytes = vec![0u8; size];
 
         let ret = unsafe {
