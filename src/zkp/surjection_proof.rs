@@ -44,12 +44,10 @@ mod with_rand {
 
             let mut domain_blinded_tags = Vec::with_capacity(domain.len());
             let mut domain_tags = Vec::with_capacity(domain.len());
-            let mut domain_blinding_factors = Vec::with_capacity(domain.len());
 
-            for (blinded_tag, tag, bf) in domain {
+            for (blinded_tag, tag, _) in domain {
                 domain_blinded_tags.push(*blinded_tag.as_inner());
                 domain_tags.push(*tag.as_inner());
-                domain_blinding_factors.push(*bf);
             }
 
             let ret = unsafe {
