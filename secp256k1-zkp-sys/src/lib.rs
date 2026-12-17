@@ -189,21 +189,6 @@ impl Signature {
     }
 }
 
-/// Does a best attempt at secure erasure using Rust intrinsics.
-///
-/// The implementation is based on the approach used by the [`zeroize`](https://docs.rs/zeroize) crate.
-#[inline(always)]
-pub fn non_secure_erase_impl<T>(dst: &mut T, src: T) {
-    use core::sync::atomic;
-    // overwrite using volatile value
-    unsafe {
-        ptr::write_volatile(dst, src);
-    }
-
-    // prevent future accesses from being reordered to before erasure
-    atomic::compiler_fence(atomic::Ordering::SeqCst);
-}
-
 extern "C" {
     #[cfg_attr(
         not(rust_secp_zkp_no_symbol_renaming),
@@ -224,31 +209,6 @@ extern "C" {
         link_name = "rustsecp256k1zkp_v0_11_0_ec_seckey_verify"
     )]
     pub fn secp256k1_ec_seckey_verify(cx: *const Context, sk: *const c_uchar) -> c_int;
-
-    #[cfg_attr(
-        not(rust_secp_zkp_no_symbol_renaming),
-        link_name = "rustsecp256k1zkp_v0_11_0_ec_seckey_negate"
-    )]
-    pub fn secp256k1_ec_seckey_negate(cx: *const Context, sk: *mut c_uchar) -> c_int;
-
-    #[cfg_attr(
-        not(rust_secp_zkp_no_symbol_renaming),
-        link_name = "rustsecp256k1zkp_v0_11_0_ec_seckey_tweak_add"
-    )]
-    pub fn secp256k1_ec_seckey_tweak_add(
-        cx: *const Context,
-        sk: *mut c_uchar,
-        tweak: *const c_uchar,
-    ) -> c_int;
-    #[cfg_attr(
-        not(rust_secp_zkp_no_symbol_renaming),
-        link_name = "rustsecp256k1zkp_v0_11_0_ec_seckey_tweak_mul"
-    )]
-    pub fn secp256k1_ec_seckey_tweak_mul(
-        cx: *const Context,
-        sk: *mut c_uchar,
-        tweak: *const c_uchar,
-    ) -> c_int;
 }
 
 #[cfg(not(secp256k1_fuzz))]
