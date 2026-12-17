@@ -404,6 +404,34 @@ mod test_util {
             Some(ret)
         }
     }
+
+    #[cfg(all(feature = "rand", not(secp256k1_fuzz)))]
+    pub struct DeterministicRng(pub u8);
+
+    #[cfg(all(feature = "rand", not(secp256k1_fuzz)))]
+    impl crate::rand::RngCore for DeterministicRng {
+        fn next_u32(&mut self) -> u32 {
+            let mut buf = [0u8; 4];
+            self.fill_bytes(&mut buf);
+            u32::from_le_bytes(buf)
+        }
+
+        fn next_u64(&mut self) -> u64 {
+            let mut buf = [0u8; 8];
+            self.fill_bytes(&mut buf);
+            u64::from_le_bytes(buf)
+        }
+
+        fn fill_bytes(&mut self, dst: &mut [u8]) {
+            for b in dst.iter_mut() {
+                self.0 = self.0.wrapping_add(1);
+                *b = self.0;
+            }
+        }
+    }
+
+    #[cfg(all(feature = "rand", not(secp256k1_fuzz)))]
+    impl crate::rand::CryptoRng for DeterministicRng {}
 }
 
 #[cfg(test)]
