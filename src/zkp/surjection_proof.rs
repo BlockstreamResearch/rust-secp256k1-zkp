@@ -1,9 +1,10 @@
+#[cfg(feature = "alloc")]
+use alloc::{vec, vec::Vec};
+use core::mem::size_of;
+
 use crate::ffi;
-use crate::from_hex;
 use crate::Verification;
 use crate::{Error, Generator, Secp256k1};
-use core::mem::size_of;
-use std::str;
 
 /// Represents a surjection proof.
 #[derive(Debug, PartialEq, Clone, Eq, Hash, PartialOrd, Ord)]
@@ -11,8 +12,10 @@ pub struct SurjectionProof {
     inner: ffi::SurjectionProof,
 }
 
-#[cfg(feature = "rand")]
+#[cfg(all(feature = "rand", feature = "alloc"))]
 mod with_rand {
+    use alloc::vec::Vec;
+
     use super::{ffi, Error, Generator, Secp256k1, SurjectionProof};
     use crate::rand::Rng;
     use crate::{Signing, Tag, Tweak};
@@ -121,6 +124,7 @@ impl SurjectionProof {
     /// Serializes a surjection proof.
     ///
     /// The format of this serialization is stable and platform-independent.
+    #[cfg(feature = "alloc")]
     pub fn serialize(&self) -> Vec<u8> {
         let mut size = self.len();
         let mut bytes = vec![0u8; size];
@@ -189,7 +193,7 @@ impl SurjectionProof {
     }
 }
 
-#[cfg(feature = "hashes")]
+#[cfg(all(feature = "hashes", feature = "alloc"))]
 impl ::core::fmt::Display for SurjectionProof {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         use internals::hex::display::DisplayHex;
@@ -198,18 +202,19 @@ impl ::core::fmt::Display for SurjectionProof {
     }
 }
 
-impl str::FromStr for SurjectionProof {
+#[cfg(feature = "alloc")]
+impl core::str::FromStr for SurjectionProof {
     type Err = Error;
     fn from_str(s: &str) -> Result<SurjectionProof, Error> {
         let mut res = vec![0u8; s.len() / 2];
-        match from_hex(s, &mut res) {
+        match crate::from_hex(s, &mut res) {
             Ok(_) => SurjectionProof::from_slice(&res),
             _ => Err(Error::InvalidSurjectionProof),
         }
     }
 }
 
-#[cfg(all(feature = "serde", feature = "hashes"))]
+#[cfg(all(feature = "serde", feature = "hashes", feature = "alloc"))]
 impl ::serde::Serialize for SurjectionProof {
     fn serialize<S: ::serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         if s.is_human_readable() {
@@ -220,7 +225,7 @@ impl ::serde::Serialize for SurjectionProof {
     }
 }
 
-#[cfg(all(feature = "serde", feature = "hashes"))]
+#[cfg(all(feature = "serde", feature = "hashes", feature = "alloc"))]
 impl<'de> ::serde::Deserialize<'de> for SurjectionProof {
     fn deserialize<D: ::serde::Deserializer<'de>>(d: D) -> Result<SurjectionProof, D::Error> {
         use crate::serde_util;

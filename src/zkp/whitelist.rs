@@ -2,13 +2,11 @@
 //!
 //! This implementation is used for Liquid PAK list inclusion proofs.
 
+#[cfg(feature = "alloc")]
+use alloc::{vec, vec::Vec};
 use core::fmt;
-#[cfg(feature = "std")]
-use std::str;
 
 use crate::ffi::CPtr;
-#[cfg(feature = "std")]
-use crate::from_hex;
 use crate::ConvertFromUpstream as _;
 use crate::{ffi, Error, Secp256k1, Signing, Verification};
 
@@ -47,7 +45,7 @@ impl WhitelistSignature {
     }
 
     /// Serialize to bytes.
-    #[cfg(feature = "std")]
+    #[cfg(feature = "alloc")]
     pub fn serialize(&self) -> Vec<u8> {
         let mut buf = vec![0; 33 + 32 * self.n_keys()];
         self.serialize_into(&mut buf);
@@ -183,17 +181,17 @@ impl fmt::Debug for WhitelistSignature {
     }
 }
 
-#[cfg(feature = "std")]
-impl str::FromStr for WhitelistSignature {
+#[cfg(feature = "alloc")]
+impl core::str::FromStr for WhitelistSignature {
     type Err = Error;
     fn from_str(s: &str) -> Result<WhitelistSignature, Error> {
         let mut buf = vec![0; s.len() / 2];
-        from_hex(s, &mut buf).map_err(|()| Error::InvalidWhitelistSignature)?;
+        crate::from_hex(s, &mut buf).map_err(|()| Error::InvalidWhitelistSignature)?;
         WhitelistSignature::from_slice(&buf)
     }
 }
 
-#[cfg(all(feature = "serde", feature = "std"))]
+#[cfg(all(feature = "serde", feature = "alloc"))]
 impl ::serde::Serialize for WhitelistSignature {
     fn serialize<S: ::serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         if s.is_human_readable() {
@@ -204,7 +202,7 @@ impl ::serde::Serialize for WhitelistSignature {
     }
 }
 
-#[cfg(all(feature = "serde", feature = "std"))]
+#[cfg(all(feature = "serde", feature = "alloc"))]
 impl<'de> ::serde::Deserialize<'de> for WhitelistSignature {
     fn deserialize<D: ::serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         use crate::serde_util;

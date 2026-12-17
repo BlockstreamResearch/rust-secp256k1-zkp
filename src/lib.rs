@@ -132,6 +132,7 @@
 // Coding conventions
 #![deny(non_upper_case_globals, non_camel_case_types, non_snake_case)]
 #![warn(missing_docs, missing_debug_implementations)]
+#![cfg_attr(all(not(test), not(feature = "std")), no_std)]
 // Experimental features we need.
 #![cfg_attr(bench, feature(test))]
 
@@ -163,7 +164,7 @@ mod serde_util;
 
 use core::marker::PhantomData;
 use core::ptr::NonNull;
-use core::{fmt, mem, str};
+use core::{fmt, mem};
 
 #[cfg(all(feature = "global-context", feature = "std"))]
 pub use context::global::{self, SECP256K1};
@@ -443,6 +444,7 @@ impl<C: Context> Secp256k1<C> {
 /// Utility function used to parse hex into a target u8 buffer. Returns
 /// the number of bytes converted or an error if it encounters an invalid
 /// character or unexpected end of string.
+#[cfg(feature = "alloc")]
 fn from_hex(hex: &str, target: &mut [u8]) -> Result<usize, ()> {
     if hex.len() % 2 == 1 || hex.len() > target.len() * 2 {
         return Err(());
