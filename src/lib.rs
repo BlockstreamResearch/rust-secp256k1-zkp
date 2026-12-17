@@ -477,7 +477,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "std")]
     #[cfg(not(secp256k1_fuzz))]
     fn test_preallocation() {
         use crate::ffi::types::AlignedType;
@@ -504,6 +503,11 @@ mod tests {
         // Try verifying
         assert!(whitelist_test_util::whitelist_verify(&vrfy, &keyset, &sig).is_ok());
         assert!(whitelist_test_util::whitelist_verify(&full, &keyset, &sig).is_ok());
+
+        // Exercise core-only WhitelistSignature formatting.
+        let hex = format!("{}", sig);
+        assert_eq!(hex.len(), 2 * (33 + 32 * sig.n_keys()));
+        assert_eq!(format!("{:?}", sig), hex);
     }
 
     #[test]
