@@ -29,8 +29,7 @@
 //!
 //! ```rust
 //! # #[cfg(all(feature = "rand", feature = "hashes", feature = "std"))] {
-//! use secp256k1::{ecdsa, generate_keypair, rand, Message};
-//! use secp256k1_zkp::hashes::sha256;
+//! use secp256k1_zkp::{ecdsa, generate_keypair, hashes::sha256, rand, Message};
 //!
 //! let (secret_key, public_key) = generate_keypair(&mut rand::rng());
 //! let digest = sha256::Hash::hash("Hello World!".as_bytes());
@@ -45,9 +44,8 @@
 //! The same operations are also available as methods on the key and signature types.
 //!
 //! ```rust
-//! # #[cfg(all(feature = "global-context", feature = "hashes", feature = "rand", feature = "std"))] {
-//! use secp256k1::{rand, generate_keypair, Message};
-//! use secp256k1_zkp::hashes::sha256;
+//! # #[cfg(all(feature = "rand", feature = "hashes", feature = "std"))] {
+//! use secp256k1_zkp::{generate_keypair, hashes::sha256, rand, Message};
 //!
 //! let (secret_key, public_key) = generate_keypair(&mut rand::rng());
 //! let digest = sha256::Hash::hash("Hello World!".as_bytes());
@@ -58,8 +56,8 @@
 //! # }
 //! ```
 //!
-//! The above code requires `rust-secp256k1` to be compiled with the `rand`, `hashes`, and `std`
-//! feature enabled, to get access to [`generate_keypair`](struct.Secp256k1.html#method.generate_keypair)
+//! The above examples require `secp256k1-zkp` to be compiled with the `rand`, `hashes`, and `std`
+//! features enabled (for `generate_keypair`, `hashes::sha256`, and `rand::rng`).
 //! Alternately, keys and messages can be parsed from slices, like
 //!
 //! ```rust
@@ -187,6 +185,8 @@ pub use secp256k1::{
 
 use ffi_convert::ConvertFromUpstream;
 
+#[cfg(feature = "rand")]
+pub use secp256k1::generate_keypair;
 pub use secp256k1::Message;
 
 /// The main error type for this library.
