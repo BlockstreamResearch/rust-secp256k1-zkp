@@ -436,13 +436,12 @@ mod test_util {
     impl crate::rand::CryptoRng for DeterministicRng {}
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(secp256k1_fuzz)))]
 mod tests {
     use super::*;
 
     #[test]
-    #[cfg(feature = "std")]
-    #[cfg(not(secp256k1_fuzz))]
+    #[cfg(feature = "alloc")]
     // In rustc 1.72 this Clippy lint was pulled out of clippy and into rustc, and
     // was made deny-by-default, breaking compilation of this test. Aside from this
     // breaking change, which there is no point in bugging, the rename was done so
@@ -452,7 +451,7 @@ mod tests {
     #[allow(undropped_manually_drops)]
     #[allow(clippy::unknown_manually_drops)]
     fn test_raw_ctx() {
-        use std::mem::{forget, ManuallyDrop};
+        use core::mem::{forget, ManuallyDrop};
 
         let ctx_full = Secp256k1::new();
         let ctx_sign = Secp256k1::signing_only();
@@ -507,7 +506,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(not(secp256k1_fuzz))]
     fn test_preallocation() {
         use crate::ffi::types::AlignedType;
 
@@ -541,8 +539,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "std")]
-    #[cfg(not(secp256k1_fuzz))]
+    #[cfg(feature = "alloc")]
     fn capabilities() {
         let sign = Secp256k1::signing_only();
         let vrfy = Secp256k1::verification_only();
@@ -560,10 +557,19 @@ mod tests {
         // Try verifying
         assert!(whitelist_test_util::whitelist_verify(&vrfy, &keyset, &sig).is_ok());
         assert!(whitelist_test_util::whitelist_verify(&full, &keyset, &sig).is_ok());
+
+        // Exercise alloc-backed WhitelistSignature serialization and parsing.
+        assert_eq!(
+            WhitelistSignature::from_slice(&sig.serialize()).unwrap(),
+            sig
+        );
+        assert_eq!(
+            format!("{}", sig).parse::<WhitelistSignature>().unwrap(),
+            sig
+        );
     }
 
     #[cfg(feature = "global-context")]
-    #[cfg(not(secp256k1_fuzz))]
     #[test]
     fn test_global_context() {
         use crate::SECP256K1;
