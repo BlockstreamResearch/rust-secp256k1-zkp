@@ -2,8 +2,9 @@
 //!
 //! This implementation is used for Liquid PAK list inclusion proofs.
 
+use core::fmt;
 #[cfg(feature = "std")]
-use std::{fmt, str};
+use std::str;
 
 use crate::ffi::CPtr;
 #[cfg(feature = "std")]
@@ -12,6 +13,8 @@ use crate::ConvertFromUpstream as _;
 use crate::{ffi, Error, Secp256k1, Signing, Verification};
 
 use secp256k1::{PublicKey, SecretKey};
+
+const MAX_SERIALIZED_LEN: usize = 33 + 32 * ffi::WHITELIST_MAX_N_KEYS;
 
 /// A whitelist ring signature.
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -24,11 +27,7 @@ impl WhitelistSignature {
         self.0.n_keys
     }
 
-    /// Serialize to bytes.
-    #[cfg(feature = "std")]
-    pub fn serialize(&self) -> Vec<u8> {
-        let mut buf = vec![0; 33 + 32 * self.n_keys()];
-
+    fn serialize_into(&self, buf: &mut [u8]) -> usize {
         let mut out_len = buf.len();
         let ret = unsafe {
             ffi::secp256k1_whitelist_signature_serialize(
@@ -41,10 +40,17 @@ impl WhitelistSignature {
         assert_eq!(ret, 1, "failed to serialize whitelist signature");
         assert_eq!(
             out_len,
-            buf.len(),
+            33 + 32 * self.n_keys(),
             "whitelist serialized to unexpected length"
         );
+        out_len
+    }
 
+    /// Serialize to bytes.
+    #[cfg(feature = "std")]
+    pub fn serialize(&self) -> Vec<u8> {
+        let mut buf = vec![0; 33 + 32 * self.n_keys()];
+        self.serialize_into(&mut buf);
         buf
     }
 
@@ -155,24 +161,22 @@ impl WhitelistSignature {
     }
 }
 
-#[cfg(feature = "std")]
 impl fmt::LowerHex for WhitelistSignature {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        for ch in &self.serialize() {
-            write!(f, "{:02x}", ch)?;
-        }
-        Ok(())
+        use internals::hex::display::DisplayHex;
+
+        let mut buf = [0u8; MAX_SERIALIZED_LEN];
+        let out_len = self.serialize_into(&mut buf);
+        write!(f, "{:x}", buf[..out_len].as_hex())
     }
 }
 
-#[cfg(feature = "std")]
 impl fmt::Display for WhitelistSignature {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         fmt::LowerHex::fmt(self, f)
     }
 }
 
-#[cfg(feature = "std")]
 impl fmt::Debug for WhitelistSignature {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         fmt::Display::fmt(self, f)
