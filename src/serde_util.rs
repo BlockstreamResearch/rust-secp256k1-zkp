@@ -72,11 +72,13 @@ where
     }
 }
 
+#[cfg(feature = "alloc")]
 pub struct BytesVisitor<F> {
     expectation: &'static str,
     parse_fn: F,
 }
 
+#[cfg(feature = "alloc")]
 impl<F, T, Err> BytesVisitor<F>
 where
     F: FnOnce(&[u8]) -> Result<T, Err>,
@@ -90,6 +92,7 @@ where
     }
 }
 
+#[cfg(feature = "alloc")]
 impl<F, T, Err> de::Visitor<'_> for BytesVisitor<F>
 where
     F: FnOnce(&[u8]) -> Result<T, Err>,

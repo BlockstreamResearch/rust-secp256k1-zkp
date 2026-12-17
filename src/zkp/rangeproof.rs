@@ -10,8 +10,11 @@ use crate::{ffi, Secp256k1, Signing, Tweak};
 
 use secp256k1::SecretKey;
 
-use std::ops::Range;
-use std::str;
+use alloc::boxed::Box;
+use alloc::vec;
+use alloc::vec::Vec;
+use core::ops::Range;
+use core::str;
 
 /// Represents a range proof.
 ///

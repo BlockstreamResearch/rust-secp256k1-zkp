@@ -73,7 +73,7 @@ pub unsafe trait Context: private::Sealed {
     ///
     /// # Safety
     ///
-    /// `ptr` must be valid. Further safety constraints may be imposed by [`std::alloc::dealloc`].
+    /// `ptr` must be valid. Further safety constraints may be imposed by `alloc::alloc::dealloc`.
     unsafe fn deallocate(ptr: *mut u8, size: usize);
 }
 
