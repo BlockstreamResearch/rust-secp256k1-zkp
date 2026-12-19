@@ -1,6 +1,7 @@
 #!/bin/sh -ex
 
-FEATURES="hashes global-context lowmemory rand serde"
+NO_STD_FEATURES="alloc hashes lowmemory rand serde"
+FEATURES="$NO_STD_FEATURES global-context"
 
 cargo --version
 rustc --version
@@ -19,8 +20,9 @@ cargo test --all
 
 if [ "$DO_FEATURE_MATRIX" = true ]; then
     cargo build --all --no-default-features
-    #This doesn't work but probably should --andrew
-    #cargo test --all --no-default-features
+    cargo test --all --no-default-features
+    cargo build --all --no-default-features --features="$NO_STD_FEATURES"
+    cargo test --all --no-default-features --features="$NO_STD_FEATURES"
 
     # All features
     cargo build --all --no-default-features --features="$FEATURES"
@@ -29,13 +31,13 @@ if [ "$DO_FEATURE_MATRIX" = true ]; then
     for feature in ${FEATURES}
     do
         cargo build --all --no-default-features --features="$feature"
-        cargo test --all --features="$feature"
+        [ "$feature" = global-context ] || cargo test --all --no-default-features --features="$feature"
+        [ "$feature" = alloc ] || cargo test --all --features="$feature"
     done
 
     # Other combos
     RUSTDOCFLAGS='--cfg=secp256k1_fuzz' RUSTFLAGS='--cfg=secp256k1_fuzz' cargo test --all
     RUSTDOCFLAGS='--cfg=secp256k1_fuzz' RUSTFLAGS='--cfg=secp256k1_fuzz' cargo test --all --features="$FEATURES"
-    cargo test --all --features="rand"
     cargo test --all --features="rand serde"
 
     cargo test --all --all-features
@@ -44,6 +46,7 @@ fi
 
 # Docs
 if [ "$DO_DOCS" = true ]; then
+    cargo doc --all --no-default-features
     cargo doc --all --features="$FEATURES"
 fi
 
