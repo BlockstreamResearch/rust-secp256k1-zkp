@@ -29,8 +29,7 @@
 //!
 //! ```rust
 //! # #[cfg(all(feature = "rand", feature = "hashes", feature = "std"))] {
-//! use secp256k1::{ecdsa, generate_keypair, rand, Message};
-//! use secp256k1_zkp::hashes::sha256;
+//! use secp256k1_zkp::{ecdsa, generate_keypair, hashes::sha256, rand, Message};
 //!
 //! let (secret_key, public_key) = generate_keypair(&mut rand::rng());
 //! let digest = sha256::Hash::hash("Hello World!".as_bytes());
@@ -45,9 +44,8 @@
 //! The same operations are also available as methods on the key and signature types.
 //!
 //! ```rust
-//! # #[cfg(all(feature = "global-context", feature = "hashes", feature = "rand", feature = "std"))] {
-//! use secp256k1::{rand, generate_keypair, Message};
-//! use secp256k1_zkp::hashes::sha256;
+//! # #[cfg(all(feature = "rand", feature = "hashes", feature = "std"))] {
+//! use secp256k1_zkp::{generate_keypair, hashes::sha256, rand, Message};
 //!
 //! let (secret_key, public_key) = generate_keypair(&mut rand::rng());
 //! let digest = sha256::Hash::hash("Hello World!".as_bytes());
@@ -58,13 +56,13 @@
 //! # }
 //! ```
 //!
-//! The above code requires `rust-secp256k1` to be compiled with the `rand`, `hashes`, and `std`
-//! feature enabled, to get access to [`generate_keypair`](struct.Secp256k1.html#method.generate_keypair)
+//! The above examples require `secp256k1-zkp` to be compiled with the `rand`, `hashes`, and `std`
+//! features enabled (for `generate_keypair`, `hashes::sha256`, and `rand::rng`).
 //! Alternately, keys and messages can be parsed from slices, like
 //!
 //! ```rust
 //! # #[cfg(feature = "alloc")] {
-//! use secp256k1::{ecdsa, Message, SecretKey, PublicKey};
+//! use secp256k1_zkp::{ecdsa, Message, SecretKey, PublicKey};
 //! # fn compute_hash(_: &[u8]) -> [u8; 32] { [0xab; 32] }
 //!
 //! let secret_key = SecretKey::from_secret_bytes([0xcd; 32]).expect("32 bytes, within curve order");
@@ -82,7 +80,7 @@
 //!
 //! ```rust
 //! # #[cfg(feature = "alloc")] {
-//! use secp256k1::{ecdsa, Message, PublicKey};
+//! use secp256k1_zkp::{ecdsa, Message, PublicKey};
 //!
 //! let public_key = PublicKey::from_slice(&[
 //!     0x02,
@@ -145,10 +143,9 @@ extern crate test;
 #[cfg(feature = "hashes")]
 pub extern crate hashes;
 
-#[macro_use]
-mod macros;
 mod context;
 mod ffi_convert;
+mod macros;
 
 pub use secp256k1::constants;
 pub use secp256k1::ecdh;
@@ -189,99 +186,9 @@ pub use secp256k1::{
 
 use ffi_convert::ConvertFromUpstream;
 
-/// Trait describing something that promises to be a 32-byte uniformly random number.
-///
-/// In particular, anything implementing this trait must have neglibile probability
-/// of being zero, overflowing the group order, or equalling any specific value.
-///
-/// Since version 0.29 this has been deprecated; users should instead implement
-/// `Into<Message>` for types that satisfy these properties.
-#[deprecated(
-    since = "0.29.0",
-    note = "Please see v0.29.0 rust-secp256k1/CHANGELOG.md for suggestion"
-)]
-pub trait ThirtyTwoByteHash {
-    /// Converts the object into a 32-byte array
-    fn into_32(self) -> [u8; 32];
-}
-
-/// A (hashed) message input to an ECDSA signature.
-#[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Message([u8; constants::MESSAGE_SIZE]);
-impl_array_newtype!(Message, u8, constants::MESSAGE_SIZE);
-impl_pretty_debug!(Message);
-
-impl Message {
-    /// Creates a [`Message`] from a 32 byte slice `digest`.
-    ///
-    /// Converts a `MESSAGE_SIZE`-byte slice to a message object. **WARNING:** the slice has to be a
-    /// cryptographically secure hash of the actual message that's going to be signed. Otherwise
-    /// the result of signing isn't a
-    /// [secure signature](https://twitter.com/pwuille/status/1063582706288586752).
-    #[inline]
-    #[deprecated(since = "0.28.0", note = "use from_digest instead")]
-    pub fn from_slice(digest: &[u8]) -> Result<Message, Error> {
-        #[allow(deprecated)]
-        Message::from_digest_slice(digest)
-    }
-
-    /// Creates a [`Message`] from a `digest`.
-    ///
-    /// The `digest` array has to be a cryptographically secure hash of the actual message that's
-    /// going to be signed. Otherwise the result of signing isn't a [secure signature].
-    ///
-    /// [secure signature]: https://twitter.com/pwuille/status/1063582706288586752
-    #[inline]
-    pub fn from_digest(digest: [u8; 32]) -> Message {
-        Message(digest)
-    }
-
-    /// Creates a [`Message`] from a 32 byte slice `digest`.
-    ///
-    /// The slice has to be 32 bytes long and be a cryptographically secure hash of the actual
-    /// message that's going to be signed. Otherwise the result of signing isn't a [secure
-    /// signature].
-    ///
-    /// This method is deprecated. It's best to use [`Message::from_digest`] directly with an
-    /// array. If your hash engine doesn't return an array for some reason use `.try_into()` on its
-    /// output.
-    ///
-    /// # Errors
-    ///
-    /// If `digest` is not exactly 32 bytes long.
-    ///
-    /// [secure signature]: https://twitter.com/pwuille/status/1063582706288586752
-    #[inline]
-    #[deprecated(since = "0.30.0", note = "use from_digest instead")]
-    pub fn from_digest_slice(digest: &[u8]) -> Result<Message, Error> {
-        Ok(Message::from_digest(
-            digest.try_into().map_err(|_| Error::InvalidMessage)?,
-        ))
-    }
-}
-
-#[allow(deprecated)]
-impl<T: ThirtyTwoByteHash> From<T> for Message {
-    /// Converts a 32-byte hash directly to a message without error paths.
-    fn from(t: T) -> Message {
-        Message(t.into_32())
-    }
-}
-
-impl fmt::LowerHex for Message {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        for byte in self.0 {
-            write!(f, "{:02x}", byte)?;
-        }
-        Ok(())
-    }
-}
-
-impl fmt::Display for Message {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        fmt::LowerHex::fmt(self, f)
-    }
-}
+#[cfg(feature = "rand")]
+pub use secp256k1::generate_keypair;
+pub use secp256k1::Message;
 
 /// The main error type for this library.
 #[derive(Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Clone, Debug)]

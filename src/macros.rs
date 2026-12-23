@@ -40,17 +40,3 @@ macro_rules! impl_array_newtype {
         }
     };
 }
-
-macro_rules! impl_pretty_debug {
-    ($thing:ident) => {
-        impl core::fmt::Debug for $thing {
-            fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-                write!(f, "{}(", stringify!($thing))?;
-                for i in &self[..] {
-                    write!(f, "{:02x}", i)?;
-                }
-                f.write_str(")")
-            }
-        }
-    };
-}
