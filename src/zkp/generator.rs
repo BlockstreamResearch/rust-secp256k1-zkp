@@ -106,9 +106,13 @@ impl Tweak {
     /// Generate a new random Tweak
     #[cfg(feature = "rand")]
     pub fn new<R: Rng + ?Sized>(rng: &mut R) -> Self {
-        let mut ret = [0u8; constants::SECRET_KEY_SIZE];
-        rng.fill_bytes(&mut ret);
-        Tweak(ret)
+        loop {
+            let mut ret = [0u8; constants::SECRET_KEY_SIZE];
+            rng.fill_bytes(&mut ret);
+            if let Ok(tweak) = Self::from_byte_array(ret) {
+                return tweak;
+            }
+        }
     }
 
     /// Converts a [`Tweak`] to a byte array.
