@@ -40,7 +40,7 @@ mod with_rand {
             rng.fill_bytes(&mut seed);
 
             let mut domain_index = 0;
-            let max_iteration = 100;
+            let max_iteration = 1000;
 
             let mut domain_blinded_tags = Vec::with_capacity(domain.len());
             let mut domain_tags = Vec::with_capacity(domain.len());
