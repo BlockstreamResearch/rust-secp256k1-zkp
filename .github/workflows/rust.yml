@@ -77,11 +77,14 @@ jobs:
   NoStd:
     name: Bare-metal build (no std available)
     runs-on: ubuntu-latest
+    env:
+      CC_thumbv7em_none_eabihf: clang
+      AR_thumbv7em_none_eabihf: llvm-ar
     steps:
       - name: Checkout Crate
         uses: actions/checkout@v2
-      - name: Install ARM toolchain
-        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - name: Install clang and LLVM
+        run: sudo apt-get update && sudo apt-get install -y clang llvm
       - name: Checkout Toolchain
         uses: actions-rs/toolchain@v1
         with:

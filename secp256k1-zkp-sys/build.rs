@@ -57,8 +57,10 @@ fn main() {
         }
     }
 
-    // Header files. WASM only.
-    if env::var("CARGO_CFG_TARGET_ARCH").unwrap() == "wasm32" {
+    // WebAssembly and bare-metal targets may lack libc headers.
+    if env::var("CARGO_CFG_TARGET_ARCH").unwrap() == "wasm32"
+        || env::var("CARGO_CFG_TARGET_OS").unwrap() == "none"
+    {
         base_config.include("wasm-sysroot");
     }
 
