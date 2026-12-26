@@ -106,9 +106,13 @@ impl Tweak {
     /// Generate a new random Tweak
     #[cfg(feature = "rand")]
     pub fn new<R: Rng + ?Sized>(rng: &mut R) -> Self {
-        let mut ret = [0u8; constants::SECRET_KEY_SIZE];
-        rng.fill_bytes(&mut ret);
-        Tweak(ret)
+        loop {
+            let mut ret = [0u8; constants::SECRET_KEY_SIZE];
+            rng.fill_bytes(&mut ret);
+            if let Ok(tweak) = Self::from_byte_array(ret) {
+                return tweak;
+            }
+        }
     }
 
     /// Converts a [`Tweak`] to a byte array.
@@ -341,4 +345,35 @@ impl<'de> ::serde::Deserialize<'de> for Tweak {
 #[cfg(test)]
 mod tests {
     // TODO: Test prefix of serialization
+
+    #[cfg(feature = "rand")]
+    #[test]
+    fn tweak_new_rejects_out_of_range() {
+        use super::*;
+        use crate::rand::RngCore;
+
+        struct SliceRng<'a>(&'a [[u8; constants::SECRET_KEY_SIZE]]);
+
+        impl RngCore for SliceRng<'_> {
+            fn next_u32(&mut self) -> u32 {
+                unimplemented!()
+            }
+
+            fn next_u64(&mut self) -> u64 {
+                unimplemented!()
+            }
+
+            fn fill_bytes(&mut self, dst: &mut [u8]) {
+                let (first, rest) = self.0.split_first().unwrap();
+                self.0 = rest;
+                dst.copy_from_slice(first);
+            }
+        }
+
+        let max = crate::Scalar::MAX.to_be_bytes();
+        let draws = [constants::CURVE_ORDER, [0xff; 32], max, constants::ZERO];
+        let mut rng = SliceRng(&draws);
+        assert_eq!(Tweak::new(&mut rng).to_byte_array(), max);
+        assert_eq!(Tweak::new(&mut rng), ZERO_TWEAK);
+    }
 }
