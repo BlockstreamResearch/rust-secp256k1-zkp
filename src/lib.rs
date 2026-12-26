@@ -130,6 +130,7 @@
 // Coding conventions
 #![deny(non_upper_case_globals, non_camel_case_types, non_snake_case)]
 #![warn(missing_docs, missing_debug_implementations)]
+#![cfg_attr(all(not(test), not(feature = "std")), no_std)]
 // Experimental features we need.
 #![cfg_attr(bench, feature(test))]
 
@@ -161,7 +162,7 @@ mod serde_util;
 
 use core::marker::PhantomData;
 use core::ptr::NonNull;
-use core::{fmt, mem, str};
+use core::{fmt, mem};
 
 #[cfg(all(feature = "global-context", feature = "std"))]
 pub use context::global::{self, SECP256K1};
@@ -351,6 +352,7 @@ impl<C: Context> Secp256k1<C> {
 /// Utility function used to parse hex into a target u8 buffer. Returns
 /// the number of bytes converted or an error if it encounters an invalid
 /// character or unexpected end of string.
+#[cfg(feature = "alloc")]
 fn from_hex(hex: &str, target: &mut [u8]) -> Result<usize, ()> {
     if hex.len() % 2 == 1 || hex.len() > target.len() * 2 {
         return Err(());
@@ -404,15 +406,42 @@ mod test_util {
             Some(ret)
         }
     }
+
+    #[cfg(all(feature = "rand", not(secp256k1_fuzz)))]
+    pub struct DeterministicRng(pub u8);
+
+    #[cfg(all(feature = "rand", not(secp256k1_fuzz)))]
+    impl crate::rand::RngCore for DeterministicRng {
+        fn next_u32(&mut self) -> u32 {
+            let mut buf = [0u8; 4];
+            self.fill_bytes(&mut buf);
+            u32::from_le_bytes(buf)
+        }
+
+        fn next_u64(&mut self) -> u64 {
+            let mut buf = [0u8; 8];
+            self.fill_bytes(&mut buf);
+            u64::from_le_bytes(buf)
+        }
+
+        fn fill_bytes(&mut self, dst: &mut [u8]) {
+            for b in dst.iter_mut() {
+                self.0 = self.0.wrapping_add(1);
+                *b = self.0;
+            }
+        }
+    }
+
+    #[cfg(all(feature = "rand", not(secp256k1_fuzz)))]
+    impl crate::rand::CryptoRng for DeterministicRng {}
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(secp256k1_fuzz)))]
 mod tests {
     use super::*;
 
     #[test]
-    #[cfg(feature = "std")]
-    #[cfg(not(secp256k1_fuzz))]
+    #[cfg(feature = "alloc")]
     // In rustc 1.72 this Clippy lint was pulled out of clippy and into rustc, and
     // was made deny-by-default, breaking compilation of this test. Aside from this
     // breaking change, which there is no point in bugging, the rename was done so
@@ -422,7 +451,7 @@ mod tests {
     #[allow(undropped_manually_drops)]
     #[allow(clippy::unknown_manually_drops)]
     fn test_raw_ctx() {
-        use std::mem::{forget, ManuallyDrop};
+        use core::mem::{forget, ManuallyDrop};
 
         let ctx_full = Secp256k1::new();
         let ctx_sign = Secp256k1::signing_only();
@@ -477,8 +506,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "std")]
-    #[cfg(not(secp256k1_fuzz))]
     fn test_preallocation() {
         use crate::ffi::types::AlignedType;
 
@@ -504,11 +531,15 @@ mod tests {
         // Try verifying
         assert!(whitelist_test_util::whitelist_verify(&vrfy, &keyset, &sig).is_ok());
         assert!(whitelist_test_util::whitelist_verify(&full, &keyset, &sig).is_ok());
+
+        // Exercise core-only WhitelistSignature formatting.
+        let hex = format!("{}", sig);
+        assert_eq!(hex.len(), 2 * (33 + 32 * sig.n_keys()));
+        assert_eq!(format!("{:?}", sig), hex);
     }
 
     #[test]
-    #[cfg(feature = "std")]
-    #[cfg(not(secp256k1_fuzz))]
+    #[cfg(feature = "alloc")]
     fn capabilities() {
         let sign = Secp256k1::signing_only();
         let vrfy = Secp256k1::verification_only();
@@ -526,10 +557,19 @@ mod tests {
         // Try verifying
         assert!(whitelist_test_util::whitelist_verify(&vrfy, &keyset, &sig).is_ok());
         assert!(whitelist_test_util::whitelist_verify(&full, &keyset, &sig).is_ok());
+
+        // Exercise alloc-backed WhitelistSignature serialization and parsing.
+        assert_eq!(
+            WhitelistSignature::from_slice(&sig.serialize()).unwrap(),
+            sig
+        );
+        assert_eq!(
+            format!("{}", sig).parse::<WhitelistSignature>().unwrap(),
+            sig
+        );
     }
 
     #[cfg(feature = "global-context")]
-    #[cfg(not(secp256k1_fuzz))]
     #[test]
     fn test_global_context() {
         use crate::SECP256K1;

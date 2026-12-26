@@ -74,6 +74,29 @@ jobs:
       - name: Building for WASM
         run: cargo build --all --target wasm32-unknown-unknown --no-default-features --features=alloc
 
+  NoStd:
+    name: Bare-metal build (no std available)
+    runs-on: ubuntu-latest
+    env:
+      CC_thumbv7em_none_eabihf: clang
+      AR_thumbv7em_none_eabihf: llvm-ar
+    steps:
+      - name: Checkout Crate
+        uses: actions/checkout@v2
+      - name: Install clang and LLVM
+        run: sudo apt-get update && sudo apt-get install -y clang llvm
+      - name: Checkout Toolchain
+        uses: actions-rs/toolchain@v1
+        with:
+          profile: minimal
+          toolchain: 1.74.0
+          override: true
+          target: thumbv7em-none-eabihf
+      - name: Building without alloc
+        run: cargo build --all --target thumbv7em-none-eabihf --no-default-features
+      - name: Building with all no_std features
+        run: cargo build --all --target thumbv7em-none-eabihf --no-default-features --features="alloc hashes lowmemory rand serde"
+
   ReleaseTests:
     name: Release tests with global context enabled
     strategy:
