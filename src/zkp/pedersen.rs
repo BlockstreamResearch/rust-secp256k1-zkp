@@ -1,8 +1,10 @@
+#[cfg(feature = "alloc")]
+use alloc::vec::Vec;
+use core::{fmt, str};
 use ffi::CPtr;
 
 use crate::ffi;
 use crate::{Generator, Tweak, ZERO_TWEAK};
-use core::{fmt, str};
 
 /// An error related to [`PedersenCommitment`].
 #[derive(PartialEq, Eq, Clone, Debug)]
@@ -47,7 +49,7 @@ impl PedersenCommitment {
             ffi::secp256k1_pedersen_commitment_serialize(
                 ffi::secp256k1_context_static,
                 bytes.as_mut_ptr(),
-                &self.0,
+                self.as_inner(),
             )
         };
         assert_eq!(ret, 1, "failed to serialize pedersen commitment");
@@ -149,6 +151,7 @@ impl CommitmentSecrets {
 }
 
 /// Compute a blinding factor such that the sum of all blinding factors in both sets is equal.
+#[cfg(feature = "alloc")]
 pub fn compute_adaptive_blinding_factor(
     value: u64,
     generator_blinding_factor: Tweak,
@@ -197,6 +200,7 @@ pub fn compute_adaptive_blinding_factor(
 }
 
 /// Verifies that the sum of the committed values within the commitments of both sets is equal.
+#[cfg(feature = "alloc")]
 #[must_use]
 pub fn verify_commitments_sum_to_equal(a: &[PedersenCommitment], b: &[PedersenCommitment]) -> bool {
     let a = a.iter().map(|c| &c.0).collect::<Vec<_>>();

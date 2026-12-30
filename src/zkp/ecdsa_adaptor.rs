@@ -340,9 +340,6 @@ impl EcdsaAdaptorSignature {
 mod tests {
     use super::Message;
     use super::*;
-    #[cfg(feature = "rand")]
-    #[cfg(not(secp256k1_fuzz))]
-    use crate::rand::rng;
     use crate::test_util::KeyPairStream;
 
     #[cfg(not(secp256k1_fuzz))]
@@ -386,7 +383,8 @@ mod tests {
     #[cfg(feature = "rand")]
     fn test_ecdsa_adaptor_signature_encrypt_with_rng() {
         test_ecdsa_adaptor_signature_helper(|msg, sk, adaptor| {
-            EcdsaAdaptorSignature::encrypt_with_rng(msg, sk, adaptor, &mut rng())
+            let mut rng = crate::test_util::DeterministicRng(0x42);
+            EcdsaAdaptorSignature::encrypt_with_rng(msg, sk, adaptor, &mut rng)
         })
     }
 

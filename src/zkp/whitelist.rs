@@ -2,16 +2,17 @@
 //!
 //! This implementation is used for Liquid PAK list inclusion proofs.
 
-#[cfg(feature = "std")]
-use std::{fmt, str};
+#[cfg(feature = "alloc")]
+use alloc::{vec, vec::Vec};
+use core::fmt;
 
 use crate::ffi::CPtr;
-#[cfg(feature = "std")]
-use crate::from_hex;
 use crate::ConvertFromUpstream as _;
 use crate::{ffi, Error, Secp256k1, Signing, Verification};
 
 use secp256k1::{PublicKey, SecretKey};
+
+const MAX_SERIALIZED_LEN: usize = 33 + 32 * ffi::WHITELIST_MAX_N_KEYS;
 
 /// A whitelist ring signature.
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -24,11 +25,7 @@ impl WhitelistSignature {
         self.0.n_keys
     }
 
-    /// Serialize to bytes.
-    #[cfg(feature = "std")]
-    pub fn serialize(&self) -> Vec<u8> {
-        let mut buf = vec![0; 33 + 32 * self.n_keys()];
-
+    fn serialize_into(&self, buf: &mut [u8]) -> usize {
         let mut out_len = buf.len();
         let ret = unsafe {
             ffi::secp256k1_whitelist_signature_serialize(
@@ -41,10 +38,17 @@ impl WhitelistSignature {
         assert_eq!(ret, 1, "failed to serialize whitelist signature");
         assert_eq!(
             out_len,
-            buf.len(),
+            33 + 32 * self.n_keys(),
             "whitelist serialized to unexpected length"
         );
+        out_len
+    }
 
+    /// Serialize to bytes.
+    #[cfg(feature = "alloc")]
+    pub fn serialize(&self) -> Vec<u8> {
+        let mut buf = vec![0; 33 + 32 * self.n_keys()];
+        self.serialize_into(&mut buf);
         buf
     }
 
@@ -155,41 +159,39 @@ impl WhitelistSignature {
     }
 }
 
-#[cfg(feature = "std")]
 impl fmt::LowerHex for WhitelistSignature {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        for ch in &self.serialize() {
-            write!(f, "{:02x}", ch)?;
-        }
-        Ok(())
+        use internals::hex::display::DisplayHex;
+
+        let mut buf = [0u8; MAX_SERIALIZED_LEN];
+        let out_len = self.serialize_into(&mut buf);
+        write!(f, "{:x}", buf[..out_len].as_hex())
     }
 }
 
-#[cfg(feature = "std")]
 impl fmt::Display for WhitelistSignature {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         fmt::LowerHex::fmt(self, f)
     }
 }
 
-#[cfg(feature = "std")]
 impl fmt::Debug for WhitelistSignature {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         fmt::Display::fmt(self, f)
     }
 }
 
-#[cfg(feature = "std")]
-impl str::FromStr for WhitelistSignature {
+#[cfg(feature = "alloc")]
+impl core::str::FromStr for WhitelistSignature {
     type Err = Error;
     fn from_str(s: &str) -> Result<WhitelistSignature, Error> {
         let mut buf = vec![0; s.len() / 2];
-        from_hex(s, &mut buf).map_err(|()| Error::InvalidWhitelistSignature)?;
+        crate::from_hex(s, &mut buf).map_err(|()| Error::InvalidWhitelistSignature)?;
         WhitelistSignature::from_slice(&buf)
     }
 }
 
-#[cfg(all(feature = "serde", feature = "std"))]
+#[cfg(all(feature = "serde", feature = "alloc"))]
 impl ::serde::Serialize for WhitelistSignature {
     fn serialize<S: ::serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         if s.is_human_readable() {
@@ -200,7 +202,7 @@ impl ::serde::Serialize for WhitelistSignature {
     }
 }
 
-#[cfg(all(feature = "serde", feature = "std"))]
+#[cfg(all(feature = "serde", feature = "alloc"))]
 impl<'de> ::serde::Deserialize<'de> for WhitelistSignature {
     fn deserialize<D: ::serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         use crate::serde_util;
